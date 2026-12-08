@@ -1,0 +1,16 @@
+{
+  "name": "shared-config-mongo",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "shared/config/mongo/src",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": ["shared/config/mongo/**/*.ts"]
+      }
+    }
+  },
+  "tags": []
+}
