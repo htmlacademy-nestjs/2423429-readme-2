@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 
 import { HttpService } from '../http/http.service';
 import { CreatePostDto } from '../dto/create-post.dto';
@@ -26,12 +27,32 @@ export interface PostListPayload {
 export class PostsService {
   constructor(private readonly httpService: HttpService) {}
 
-  public async getAllPosts(query: Record<string, unknown>) {
+  public async getAllPosts(query: Record<string, unknown>, userId?: string) {
+    if (query.status === 'draft') {
+      if (!userId) {
+        throw new UnauthorizedException('Authorization is required to view drafts');
+      }
+      query = { ...query, userId };
+    }
+
+    const blogQuery = { ...query };
+    if (blogQuery.sortBy === 'likes' || blogQuery.sortBy === 'comments') {
+      delete blogQuery.sortBy;
+    }
+
     const data = await this.httpService.request<PostListPayload>(BLOG_KEY, '/api/posts', {
-      params: query,
+      params: blogQuery,
     });
 
     const entities = await Promise.all(data.entities.map((post) => this.enrichPost(post)));
+
+    if (query.sortBy === 'likes') {
+      entities.sort((a, b) => b.likesCount - a.likesCount);
+    }
+    if (query.sortBy === 'comments') {
+      entities.sort((a, b) => b.commentsCount - a.commentsCount);
+    }
+
     return { ...data, entities };
   }
 
@@ -54,16 +75,33 @@ export class PostsService {
     });
   }
 
-  public async updatePost(id: string, dto: Partial<CreatePostDto>) {
+  public async updatePost(id: string, dto: Partial<CreatePostDto>, userId: string) {
+    const post = await this.httpService.request<PostPayload>(BLOG_KEY, `/api/posts/${id}`);
+    this.assertOwnership(post, userId);
+
     return this.httpService.request<PostPayload>(BLOG_KEY, `/api/posts/${id}`, {
       method: 'PATCH',
       data: dto,
     });
   }
 
-  public async deletePost(id: string) {
-    return this.httpService.request<void>(BLOG_KEY, `/api/posts/${id}`, {
+  public async deletePost(id: string, userId: string) {
+    const post = await this.httpService.request<PostPayload>(BLOG_KEY, `/api/posts/${id}`);
+    this.assertOwnership(post, userId);
+
+    await this.httpService.request<void>(BLOG_KEY, `/api/posts/${id}`, {
       method: 'DELETE',
+    });
+
+    await this.httpService.request<void>(COMMENT_KEY, `/api/comments/post/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  public async repostPost(id: string, userId: string) {
+    return this.httpService.request<PostPayload>(BLOG_KEY, `/api/posts/${id}/repost`, {
+      method: 'POST',
+      data: { authorId: userId },
     });
   }
 
@@ -84,5 +122,11 @@ export class PostsService {
       commentsCount: comments.length,
       author,
     };
+  }
+
+  private assertOwnership(post: PostPayload, userId: string): void {
+    if (post.authorId !== userId) {
+      throw new ForbiddenException('You can modify only your own posts');
+    }
   }
 }

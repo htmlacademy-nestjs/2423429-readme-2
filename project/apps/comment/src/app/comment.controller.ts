@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { fillDto } from '@project/shared/helpers';
 import { MongoIdValidationPipe } from '@project/shared/core';
@@ -21,12 +31,33 @@ export class CommentController {
     return fillDto(CommentRdo, newComment.toPOJO());
   }
 
-  @ApiResponse({ type: CommentRdo, status: HttpStatus.OK, description: 'Comments found.' })
+  @ApiResponse({
+    type: CommentRdo,
+    status: HttpStatus.OK,
+    description: 'Comments found. Returns an array when limit/page are not specified; ' +
+      'returns a pagination object when limit or page is specified.',
+  })
   @ApiQuery({ name: 'postId', required: false, description: 'Filter comments by post id' })
+  @ApiQuery({ name: 'limit', required: false, description: 'Comments per page (default 50)' })
+  @ApiQuery({ name: 'page', required: false, description: 'Page number (default 1)' })
   @Get()
   public async index(@Query() query: CommentQuery) {
-    const comments = await this.commentService.findAll(query);
-    return comments.map((comment) => fillDto(CommentRdo, comment.toPOJO()));
+    const pagination = await this.commentService.findAll(query);
+    const entities = pagination.entities.map(
+      (comment) => fillDto(CommentRdo, comment.toPOJO())
+    );
+
+    if (query.limit !== undefined || query.page !== undefined) {
+      return {
+        entities,
+        totalPages: pagination.totalPages,
+        totalItems: pagination.totalItems,
+        currentPage: pagination.currentPage,
+        itemsPerPage: pagination.itemsPerPage,
+      };
+    }
+
+    return entities;
   }
 
   @ApiResponse({ type: CommentRdo, status: HttpStatus.OK, description: 'Comment found.' })
@@ -40,5 +71,12 @@ export class CommentController {
   @Delete(':id')
   public async delete(@Param('id', MongoIdValidationPipe) id: string) {
     await this.commentService.delete(id);
+  }
+
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Post comments deleted.' })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete('post/:postId')
+  public async deleteByPost(@Param('postId') postId: string) {
+    await this.commentService.deleteByPostId(postId);
   }
 }

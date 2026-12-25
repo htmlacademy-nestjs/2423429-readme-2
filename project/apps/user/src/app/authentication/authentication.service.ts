@@ -5,9 +5,10 @@ import { JwtService } from '@nestjs/jwt';
 import { Token, TokenPayload } from '@project/shared/app/types';
 import { BlogUserRepository } from '../blog-user/blog-user.repository';
 import { CreateUserDto } from './dto/create-user.dto';
-import { AUTH_USER_EXISTS, AUTH_USER_NOT_FOUND, AUTH_USER_PASSWORD_WRONG } from './authentication.constant';
+import { AUTH_CURRENT_PASSWORD_WRONG, AUTH_USER_EXISTS, AUTH_USER_NOT_FOUND, AUTH_USER_PASSWORD_WRONG } from './authentication.constant';
 import { BlogUserEntity } from '../blog-user/blog-user.entity';
 import { LoginUserDto } from './dto/login-user.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class AuthenticationService {
@@ -61,6 +62,15 @@ export class AuthenticationService {
     }
 
     return existUser;
+  }
+
+  public async changePassword(user: BlogUserEntity, dto: ChangePasswordDto): Promise<void> {
+    if (!await user.comparePassword(dto.currentPassword)) {
+      throw new UnauthorizedException(AUTH_CURRENT_PASSWORD_WRONG);
+    }
+
+    await user.setPassword(dto.newPassword);
+    await this.blogUserRepository.update(user.id, user);
   }
 
   public async createUserToken(user: BlogUserEntity): Promise<Token> {

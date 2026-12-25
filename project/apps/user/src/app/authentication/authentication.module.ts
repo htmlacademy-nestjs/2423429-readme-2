@@ -10,6 +10,7 @@ import { AuthenticationController } from './authentication.controller';
 import { JwtAccessStrategy } from './strategies/jwt-access.strategy';
 import { NotifyModule } from '../notify/notify.module';
 import { UsersController } from '../users/users.controller';
+import { SubscriptionsModule } from '../subscriptions/subscription.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UsersController } from '../users/users.controller';
     }),
     JwtModule.registerAsync(getJwtAsyncOptions()),
     NotifyModule,
+    SubscriptionsModule,
   ],
   controllers: [AuthenticationController, UsersController],
   providers: [AuthenticationService, JwtAccessStrategy],

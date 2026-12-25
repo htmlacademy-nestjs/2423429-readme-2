@@ -84,6 +84,21 @@ export class BlogPostRepository extends BasePostgresRepository<BlogPostEntity, P
     return this.createEntityFromDocument(updatedPost as unknown as Post) as BlogPostEntity;
   }
 
+  public async findByOriginal(
+    originalPostId: string,
+    authorId: string,
+  ): Promise<BlogPostEntity | null> {
+    const document = await this.client.post.findFirst({
+      where: { originalPostId, authorId },
+    });
+
+    if (!document) {
+      return null;
+    }
+
+    return this.createEntityFromDocument(document as unknown as Post);
+  }
+
   public async deleteById(id: string): Promise<void> {
     await this.client.post.delete({
       where: { id },
@@ -127,8 +142,10 @@ export class BlogPostRepository extends BasePostgresRepository<BlogPostEntity, P
       orderBy.publishedAt = sortDirection;
     }
 
+    const take = query?.title ? Math.min(limit, 20) : limit;
+
     const [records, postCount] = await Promise.all([
-      this.client.post.findMany({ where, orderBy, skip, take: limit }),
+      this.client.post.findMany({ where, orderBy, skip, take }),
       this.getPostCount(where),
     ]);
 
@@ -138,7 +155,7 @@ export class BlogPostRepository extends BasePostgresRepository<BlogPostEntity, P
       ),
       currentPage: page,
       totalPages: this.calculatePostsPage(postCount, limit),
-      itemsPerPage: limit,
+      itemsPerPage: take,
       totalItems: postCount,
     };
   }

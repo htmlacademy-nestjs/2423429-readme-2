@@ -11,6 +11,7 @@ import { PostRdo } from '../rdo/post.rdo';
 import { PostListRdo } from '../rdo/post-list.rdo';
 import { PostDetailsRdo } from '../rdo/post-details.rdo';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../guards/optional-jwt-auth.guard';
 
 interface RequestWithUser {
   user?: TokenPayload;
@@ -24,16 +25,17 @@ export class PostsController {
   @ApiResponse({ type: PostListRdo, status: HttpStatus.OK, description: 'Posts found.' })
   @ApiQuery({ name: 'limit', required: false, example: 25 })
   @ApiQuery({ name: 'page', required: false, example: 1 })
-  @ApiQuery({ name: 'sortBy', required: false, enum: ['createdAt', 'publishedAt'] })
+  @ApiQuery({ name: 'sortBy', required: false, enum: ['publishedAt', 'createdAt', 'likes', 'comments'] })
   @ApiQuery({ name: 'sortDirection', required: false, enum: SortDirection })
   @ApiQuery({ name: 'type', required: false, enum: PostType })
   @ApiQuery({ name: 'status', required: false, enum: PostStatus })
   @ApiQuery({ name: 'tag', required: false })
   @ApiQuery({ name: 'userId', required: false })
   @ApiQuery({ name: 'title', required: false })
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  public async index(@Query() query: Record<string, unknown>) {
-    return this.postsService.getAllPosts(query);
+  public async index(@Query() query: Record<string, unknown>, @Req() { user }: RequestWithUser) {
+    return this.postsService.getAllPosts(query, user?.sub);
   }
 
   @ApiResponse({ type: PostDetailsRdo, status: HttpStatus.OK, description: 'Post found.' })
@@ -57,8 +59,9 @@ export class PostsController {
   public async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: Partial<CreatePostDto>,
+    @Req() { user }: RequestWithUser,
   ) {
-    return this.postsService.updatePost(id, dto);
+    return this.postsService.updatePost(id, dto, user.sub);
   }
 
   @ApiBearerAuth()
@@ -66,7 +69,15 @@ export class PostsController {
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  public async delete(@Param('id', ParseUUIDPipe) id: string) {
-    await this.postsService.deletePost(id);
+  public async delete(@Param('id', ParseUUIDPipe) id: string, @Req() { user }: RequestWithUser) {
+    await this.postsService.deletePost(id, user.sub);
+  }
+
+  @ApiBearerAuth()
+  @ApiResponse({ type: PostRdo, status: HttpStatus.CREATED, description: 'Post reposted.' })
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/repost')
+  public async repost(@Param('id', ParseUUIDPipe) id: string, @Req() { user }: RequestWithUser) {
+    return this.postsService.repostPost(id, user.sub);
   }
 }

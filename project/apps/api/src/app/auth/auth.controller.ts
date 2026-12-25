@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MongoIdValidationPipe } from '@project/shared/core';
 
@@ -8,6 +8,7 @@ import { LoginUserDto } from '../dto/login-user.dto';
 import { UserRdo } from '../rdo/user.rdo';
 import { LoggedUserRdo } from '../rdo/logged-user.rdo';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { ChangePasswordDto } from '../dto/change-password.dto';
 
 interface RequestWithHeaders {
   headers: { authorization?: string };
@@ -40,5 +41,17 @@ export class AuthController {
     @Req() req: RequestWithHeaders,
   ) {
     return this.authService.getUser(id, req.headers.authorization);
+  }
+
+  @ApiBearerAuth()
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Password changed.' })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('password')
+  public async changePassword(
+    @Body() dto: ChangePasswordDto,
+    @Req() req: RequestWithHeaders,
+  ) {
+    await this.authService.changePassword(dto, req.headers.authorization);
   }
 }

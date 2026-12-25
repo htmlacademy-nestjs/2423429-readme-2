@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { PaginationResult } from '@project/shared/app/types';
 import { CommentRepository } from './comment.repository';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CommentEntity } from './comment.entity';
@@ -18,7 +19,7 @@ export class CommentService {
     return this.commentRepository.save(comment);
   }
 
-  public async findAll(query?: CommentQuery): Promise<CommentEntity[]> {
+  public async findAll(query?: CommentQuery): Promise<PaginationResult<CommentEntity>> {
     return this.commentRepository.findAll(query);
   }
 
@@ -33,5 +34,9 @@ export class CommentService {
   public async delete(id: string): Promise<void> {
     await this.findById(id);
     return this.commentRepository.deleteById(id);
+  }
+
+  public async deleteByPostId(postId: string): Promise<void> {
+    return this.commentRepository.deleteByPostId(postId);
   }
 }

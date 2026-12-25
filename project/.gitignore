@@ -42,3 +42,7 @@ Thumbs.db
 
 # environment variables
 .env
+
+# uploaded files (file service)
+apps/file/uploads/*
+!apps/file/uploads/.gitkeep

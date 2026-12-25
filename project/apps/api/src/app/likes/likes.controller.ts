@@ -1,4 +1,4 @@
-import { Controller, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
+import { Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { TokenPayload } from '@project/shared/app/types';
@@ -23,5 +23,17 @@ export class LikesController {
     @Req() { user }: RequestWithUser,
   ) {
     return this.likesService.createLike(postId, user.sub);
+  }
+
+  @ApiBearerAuth()
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Like removed.' })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete()
+  public async delete(
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Req() { user }: RequestWithUser,
+  ) {
+    await this.likesService.deleteLike(postId, user.sub);
   }
 }

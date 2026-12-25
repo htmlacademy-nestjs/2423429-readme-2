@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsArray, IsDateString, IsEnum, IsOptional, IsString, Length } from 'class-validator';
 
-import { PostType } from '@project/shared/app/types';
+import { PostStatus, PostType } from '@project/shared/app/types';
 
 export class CreatePostDto {
   @ApiProperty({ description: 'Post type', enum: PostType, example: PostType.Text })
@@ -58,4 +58,14 @@ export class CreatePostDto {
   @IsOptional()
   @IsString()
   public description?: string;
+
+  @ApiProperty({ description: 'Post publication date', required: false })
+  @IsOptional()
+  @IsDateString()
+  public publishedAt?: string;
+
+  @ApiProperty({ description: 'Post status', enum: PostStatus, required: false })
+  @IsOptional()
+  @IsEnum(PostStatus)
+  public status?: PostStatus;
 }

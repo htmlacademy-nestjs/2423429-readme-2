@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { CommentsModule } from './comments/comments.module';
 import { LikesModule } from './likes/likes.module';
+import { FilesModule } from './files/files.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { LikesModule } from './likes/likes.module';
     UsersModule,
     CommentsModule,
     LikesModule,
+    FilesModule,
   ],
   controllers: [],
   providers: [],

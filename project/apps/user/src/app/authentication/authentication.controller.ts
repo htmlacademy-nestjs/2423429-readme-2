@@ -1,14 +1,20 @@
-import { Body, Controller, Get, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MongoIdValidationPipe } from '@project/shared/core';
+import { TokenPayload } from '@project/shared/app/types';
 import { AuthenticationService } from './authentication.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { LoginUserDto } from './dto/login-user.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { fillDto } from '@project/shared/helpers';
 import { UserRdo } from './rdo/user.rdo';
 import { LoggedUserRdo } from './rdo/logged-user.rdo';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { NotifyService } from '../notify/notify.service';
+
+interface RequestWithUser {
+  user?: TokenPayload;
+}
 
 @ApiTags('authentication')
 @Controller('auth')
@@ -44,6 +50,26 @@ export class AuthenticationController {
     const verifiedUser = await this.authService.verifyUser(dto);
     const userToken = await this.authService.createUserToken(verifiedUser);
     return fillDto(LoggedUserRdo, { ...verifiedUser.toPOJO(), ...userToken });
+  }
+
+  @ApiBearerAuth()
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Password has been successfully changed.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Current password is wrong.',
+  })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('password')
+  public async changePassword(
+    @Body() dto: ChangePasswordDto,
+    @Req() { user }: RequestWithUser,
+  ): Promise<void> {
+    const existUser = await this.authService.getUser(user.sub);
+    await this.authService.changePassword(existUser, dto);
   }
 
   @ApiBearerAuth()

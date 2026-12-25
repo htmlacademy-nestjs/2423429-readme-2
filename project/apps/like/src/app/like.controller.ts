@@ -23,6 +23,7 @@ export class LikeController {
 
   @ApiResponse({ type: LikeRdo, status: HttpStatus.OK, description: 'Likes found.' })
   @ApiQuery({ name: 'postId', required: false, description: 'Filter likes by post id' })
+  @ApiQuery({ name: 'userId', required: false, description: 'Filter likes by user id' })
   @Get()
   public async index(@Query() query: LikeQuery) {
     const likes = await this.likeService.findAll(query);

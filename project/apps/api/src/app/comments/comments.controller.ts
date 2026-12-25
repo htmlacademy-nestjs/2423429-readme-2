@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { TokenPayload } from '@project/shared/app/types';
 import { CommentsService } from './comments.service';
@@ -17,9 +17,14 @@ export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
   @ApiResponse({ type: CommentRdo, isArray: true, status: HttpStatus.OK, description: 'Comments found.' })
+  @ApiQuery({ name: 'limit', required: false, example: 50 })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
   @Get()
-  public async index(@Param('postId', ParseUUIDPipe) postId: string) {
-    return this.commentsService.getCommentsByPost(postId);
+  public async index(
+    @Param('postId', ParseUUIDPipe) postId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.commentsService.getCommentsByPost(postId, query);
   }
 
   @ApiBearerAuth()

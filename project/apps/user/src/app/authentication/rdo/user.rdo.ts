@@ -25,4 +25,8 @@ export class UserRdo {
   @ApiProperty({ description: 'User registration date', example: '2024-03-27T23:04:17.000Z' })
   @Expose()
   public createdAt?: Date;
+
+  @ApiProperty({ description: 'Number of user subscribers', example: 10 })
+  @Expose()
+  public subscribersCount: number;
 }

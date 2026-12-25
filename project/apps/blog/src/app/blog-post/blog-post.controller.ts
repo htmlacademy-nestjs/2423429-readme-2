@@ -53,6 +53,18 @@ export class BlogPostController {
     return fillDto(PostRdo, post.toPOJO());
   }
 
+  @ApiResponse({ type: PostRdo, status: HttpStatus.CREATED, description: 'Post reposted.' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Post not found.' })
+  @ApiResponse({ status: HttpStatus.CONFLICT, description: 'Post already reposted or is a repost.' })
+  @Post(':id/repost')
+  public async repost(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { authorId }: { authorId: string },
+  ) {
+    const repostedPost = await this.blogPostService.repost(id, authorId);
+    return fillDto(PostRdo, repostedPost.toPOJO());
+  }
+
   @ApiResponse({ type: PostRdo, status: HttpStatus.OK, description: 'Post updated.' })
   @Patch(':id')
   public async update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePostDto) {

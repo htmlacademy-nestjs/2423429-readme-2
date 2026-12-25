@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PaginationResult, PostStatus } from '@project/shared/app/types';
 import { BlogPostRepository } from './blog-post.repository';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -46,10 +46,50 @@ export class BlogPostService {
   }
 
   public async update(id: string, dto: UpdatePostDto): Promise<BlogPostEntity> {
-  const existPost = await this.findById(id);
-  Object.assign(existPost, dto);
-  return this.blogPostRepository.update(id, existPost);
-}
+    const existPost = await this.findById(id);
+    Object.assign(existPost, dto);
+    return this.blogPostRepository.update(id, existPost);
+  }
+
+  public async repost(id: string, authorId: string): Promise<BlogPostEntity> {
+    const originalPost = await this.findById(id);
+
+    if (originalPost.status !== PostStatus.Published) {
+      throw new BadRequestException('Post must be published to be reposted');
+    }
+
+    if (originalPost.isRepost) {
+      throw new ConflictException('Cannot repost a repost');
+    }
+
+    const existRepost = await this.blogPostRepository.findByOriginal(id, authorId);
+    if (existRepost) {
+      throw new ConflictException('Post already reposted');
+    }
+
+    const repost = new BlogPostEntity({
+      type: originalPost.type,
+      authorId,
+      status: PostStatus.Published,
+      tags: originalPost.tags,
+      title: originalPost.title,
+      videoUrl: originalPost.videoUrl,
+      announceText: originalPost.announceText,
+      text: originalPost.text,
+      quoteText: originalPost.quoteText,
+      quoteAuthor: originalPost.quoteAuthor,
+      photo: originalPost.photo,
+      linkUrl: originalPost.linkUrl,
+      description: originalPost.description,
+      isRepost: true,
+      originalPostId: originalPost.id,
+      originalAuthorId: originalPost.authorId,
+      createdAt: new Date(),
+      publishedAt: new Date(),
+    });
+
+    return this.blogPostRepository.save(repost);
+  }
 
   public async delete(id: string): Promise<void> {
     await this.findById(id);

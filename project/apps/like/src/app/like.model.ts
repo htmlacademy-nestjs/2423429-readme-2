@@ -15,3 +15,5 @@ export class LikeModel extends Document implements Like {
 }
 
 export const LikeSchema = SchemaFactory.createForClass(LikeModel);
+
+LikeSchema.index({ postId: 1, userId: 1 }, { unique: true });
