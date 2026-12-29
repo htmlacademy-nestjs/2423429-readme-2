@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 import { PostStatus, PostType, SortDirection } from '@project/shared/app/types';
 import {
@@ -11,10 +11,14 @@ import {
 
 export class BlogPostQuery {
   @Transform(({ value }) => +value || DEFAULT_POST_COUNT_LIMIT)
+  @IsInt({ message: 'limit must be a positive integer' })
+  @Min(1, { message: 'limit must be at least 1' })
   @IsOptional()
   public limit: number = DEFAULT_POST_COUNT_LIMIT;
 
   @Transform(({ value }) => +value || DEFAULT_PAGE_COUNT)
+  @IsInt({ message: 'page must be a positive integer' })
+  @Min(1, { message: 'page must be at least 1' })
   @IsOptional()
   public page: number = DEFAULT_PAGE_COUNT;
 

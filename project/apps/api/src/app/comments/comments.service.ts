@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 
 import { HttpService } from '../http/http.service';
 import { CreateCommentDto } from '../dto/create-comment.dto';
@@ -26,7 +26,13 @@ export class CommentsService {
     return this.httpService.request(COMMENT_KEY, `/api/comments/${id}`);
   }
 
-  public async deleteComment(id: string) {
+  public async deleteComment(id: string, userId: string) {
+    const comment = await this.getComment(id) as { userId: string };
+
+    if (comment.userId !== userId) {
+      throw new ForbiddenException('You can delete only your own comments');
+    }
+
     return this.httpService.request<void>(COMMENT_KEY, `/api/comments/${id}`, {
       method: 'DELETE',
     });

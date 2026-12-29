@@ -6,7 +6,13 @@ import { PrismaClientService } from '@project/shared/blog/models';
 import { BasePostgresRepository } from '@project/shared/core';
 import { BlogPostEntity } from './blog-post.entity';
 import { BlogPostQuery } from './query/blog-post.query';
-import { DEFAULT_PAGE_COUNT, DEFAULT_POST_COUNT_LIMIT, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION } from './blog-post.constant';
+import {
+  DEFAULT_PAGE_COUNT,
+  DEFAULT_POST_COUNT_LIMIT,
+  DEFAULT_SORT_BY,
+  DEFAULT_SORT_DIRECTION,
+  SEARCH_RESULTS_LIMIT,
+} from './blog-post.constant';
 
 @Injectable()
 export class BlogPostRepository extends BasePostgresRepository<BlogPostEntity, Post> {
@@ -135,7 +141,7 @@ export class BlogPostRepository extends BasePostgresRepository<BlogPostEntity, P
       orderBy.publishedAt = sortDirection;
     }
 
-    const take = query?.title ? Math.min(limit, 20) : limit;
+    const take = query?.title ? Math.min(limit, SEARCH_RESULTS_LIMIT) : limit;
 
     const [records, postCount] = await Promise.all([
       this.client.post.findMany({ where, orderBy, skip, take }),

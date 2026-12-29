@@ -6,7 +6,7 @@ import { BaseMongoRepository } from '@project/shared/core';
 import { PaginationResult } from '@project/shared/app/types';
 import { CommentEntity } from './comment.entity';
 import { CommentModel } from './comment.model';
-import { CommentQuery } from './comment.query';
+import { CommentQuery, DEFAULT_COMMENT_COUNT_LIMIT, DEFAULT_PAGE_COUNT } from './comment.query';
 
 @Injectable()
 export class CommentRepository extends BaseMongoRepository<CommentEntity, CommentModel> {
@@ -18,8 +18,8 @@ export class CommentRepository extends BaseMongoRepository<CommentEntity, Commen
 
   public async findAll(query?: CommentQuery): Promise<PaginationResult<CommentEntity>> {
     const filter = query?.postId ? { postId: query.postId } : {};
-    const page = query?.page ?? 1;
-    const limit = query?.limit ?? 50;
+    const page = query?.page ?? DEFAULT_PAGE_COUNT;
+    const limit = query?.limit ?? DEFAULT_COMMENT_COUNT_LIMIT;
     const skip = (page - 1) * limit;
 
     const [documents, totalItems] = await Promise.all([

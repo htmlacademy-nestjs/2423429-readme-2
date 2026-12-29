@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MongoIdValidationPipe } from '@project/shared/core';
 import { fillDto } from '@project/shared/helpers';
@@ -7,7 +7,7 @@ import { TokenPayload } from '@project/shared/app/types';
 import { AuthenticationService } from '../authentication/authentication.service';
 import { UserRdo } from '../authentication/rdo/user.rdo';
 import { JwtAuthGuard } from '../authentication/guards/jwt-auth.guard';
-import { SubscriptionRepository } from '../subscriptions/subscription.repository';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 
 interface RequestWithUser {
   user?: TokenPayload;
@@ -18,14 +18,14 @@ interface RequestWithUser {
 export class UsersController {
   constructor(
     private readonly authService: AuthenticationService,
-    private readonly subscriptionRepository: SubscriptionRepository,
+    private readonly subscriptionsService: SubscriptionsService,
   ) {}
 
   @ApiResponse({ type: UserRdo, status: HttpStatus.OK, description: 'User found' })
   @Get(':id')
   public async show(@Param('id', MongoIdValidationPipe) id: string) {
     const existUser = await this.authService.getUser(id);
-    const subscribersCount = await this.subscriptionRepository.countSubscribers(id);
+    const subscribersCount = await this.subscriptionsService.countSubscribers(id);
     return fillDto(UserRdo, { ...existUser.toPOJO(), subscribersCount });
   }
 
@@ -38,14 +38,7 @@ export class UsersController {
     @Param('id', MongoIdValidationPipe) id: string,
     @Req() { user }: RequestWithUser,
   ) {
-    const subscriberId = user.sub;
-
-    if (subscriberId === id) {
-      throw new BadRequestException('Cannot subscribe to yourself');
-    }
-
-    await this.subscriptionRepository.create(subscriberId, id);
-    return { subscriberId, subscribedToId: id };
+    return this.subscriptionsService.subscribe(user.sub, id);
   }
 
   @ApiBearerAuth()
@@ -57,6 +50,6 @@ export class UsersController {
     @Param('id', MongoIdValidationPipe) id: string,
     @Req() { user }: RequestWithUser,
   ): Promise<void> {
-    await this.subscriptionRepository.deleteByPair(user.sub, id);
+    await this.subscriptionsService.unsubscribe(user.sub, id);
   }
 }
